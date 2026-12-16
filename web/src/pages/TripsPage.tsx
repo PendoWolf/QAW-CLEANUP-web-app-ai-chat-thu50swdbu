@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { trackEvent, tripDurationDays } from "../analytics/pendo";
 import { tripsApi, type Trip } from "../api/trips";
 import { TripList } from "../components/TripList";
 
@@ -20,6 +21,13 @@ export function TripsPage() {
       setError(null);
       await tripsApi.remove(trip.id);
       setTrips((current) => current.filter((t) => t.id !== trip.id));
+      // The trip was deleted through the Tripwise API and removed from the list.
+      trackEvent("Trip removed", {
+        trip_id: trip.id,
+        travelers: trip.travelers,
+        trip_duration_days: tripDurationDays(trip.startDate, trip.endDate),
+        remaining_trips: trips.filter((t) => t.id !== trip.id).length,
+      });
     } catch (e) {
       setError((e as Error).message);
     }
